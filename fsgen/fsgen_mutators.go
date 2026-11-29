@@ -455,7 +455,14 @@ func collectDepsMutator(mctx android.BottomUpMutatorContext) {
 			android.VendorRamdiskVariation,
 			android.RecoveryVariation,
 		})
-		if isEligibleForFsDeps(mctx) && !systemPartitionFalsePositive {
+		// Without a vendor partition, the vendor modules install to
+		// system/vendor in the system partition, but the system filesystem
+		// module, of the core image, cannot depend on their vendor variants:
+		// the build system installs them.
+		vendorInSystem := installPartition == "system" &&
+			mctx.DeviceConfig().VendorPath() != "vendor" &&
+			m.ImageVariation().Variation == android.VendorVariation
+		if isEligibleForFsDeps(mctx) && !systemPartitionFalsePositive && !vendorInSystem {
 			appendDepIfAppropriate(mctx, fsGenState.fsDeps[installPartition], installPartition, android.NativeBridgeDisabled, mctx.ModuleName())
 		}
 	}
